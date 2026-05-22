@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistem Antrian</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #13cecb;
+      --surface: #ffffff;
+      --surface2: #f0ede6;
+      --border: #e2ddd4;
+      --border2: #ccc8be;
+      --text: #1a1916;
+      --text2: #6b6760;
+      --text3: #a09d97;
+      --green: #0f6e56;
+      --green-bg: #e1f5ee;
+      --green-text: #085041;
+      --amber: #ba7517;
+      --amber-bg: #faeeda;
+      --amber-text: #633806;
+      --blue: #185fa5;
+      --blue-bg: #e6f1fb;
+      --blue-text: #042c53;
+      --red: #a32d2d;
+      --red-bg: #fcebeb;
+      --red-text: #501313;
+      --radius: 10px;
+      --radius-sm: 6px;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      font-size: 15px;
+    }
+
+    /* ── Layout ── */
+    .app-shell { display: flex; flex-direction: column; min-height: 100vh; }
+
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 2rem;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky; top: 0; z-index: 100;
+    }
+
+    .topbar-brand {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 16px; font-weight: 600; color: var(--text);
+    }
+
+    .topbar-brand .icon-box {
+      width: 32px; height: 32px; background: var(--green);
+      border-radius: 8px; display: flex; align-items: center; justify-content: center;
+      color: #fff; font-size: 15px;
+    }
+
+    .topbar-right { display: flex; align-items: center; gap: 12px; }
+
+    .badge {
+      font-size: 12px; font-weight: 500; padding: 4px 10px;
+      border-radius: 99px; letter-spacing: 0.02em;
+    }
+    .badge-green { background: var(--green-bg); color: var(--green-text); }
+    .badge-amber { background: var(--amber-bg); color: var(--amber-text); }
+    .badge-blue  { background: var(--blue-bg);  color: var(--blue-text);  }
+    .badge-red   { background: var(--red-bg);   color: var(--red-text);   }
+    .badge-gray  { background: var(--surface2); color: var(--text2); border: 1px solid var(--border); }
+
+    .main { flex: 1; max-width: 1200px; margin: 0 auto; width: 100%; padding: 1.5rem 2rem; }
+
+    /* ── Stats ── */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px; margin-bottom: 1.5rem;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+    }
+
+    .stat-label {
+      font-size: 11px; font-weight: 500; text-transform: uppercase;
+      letter-spacing: 0.06em; color: var(--text3); margin-bottom: 8px;
+    }
+
+    .stat-value {
+      font-size: 32px; font-weight: 600; color: var(--text);
+      font-family: 'DM Mono', monospace; letter-spacing: -1px;
+    }
+
+    .stat-value.green { color: var(--green); }
+    .stat-sub { font-size: 12px; color: var(--text3); margin-top: 4px; }
+
+    /* ── Content grid ── */
+    .content-grid {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 1.5rem;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+    }
+
+    .panel-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 1rem;
+    }
+
+    .panel-title {
+      font-size: 13px; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.06em; color: var(--text2);
+    }
+
+    /* ── Now serving ── */
+    .serving-display {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 2rem 1.5rem;
+      text-align: center;
+      margin-bottom: 1rem;
+    }
+
+    .serving-label {
+      font-size: 11px; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.1em; color: var(--text3); margin-bottom: 12px;
+    }
+
+    .serving-num {
+      font-family: 'DM Mono', monospace;
+      font-size: 72px; font-weight: 500; line-height: 1;
+      letter-spacing: -4px; color: var(--text);
+    }
+
+    .serving-name { font-size: 16px; font-weight: 500; color: var(--text); margin-top: 10px; }
+    .serving-svc  { font-size: 13px; color: var(--text2); margin-top: 3px; }
+
+    .timer {
+      display: inline-block; margin-top: 12px;
+      font-family: 'DM Mono', monospace; font-size: 14px; font-weight: 500;
+      padding: 5px 14px; border-radius: 99px;
+      background: var(--amber-bg); color: var(--amber-text);
+    }
+
+    /* ── Buttons ── */
+    .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    button {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px; font-weight: 500;
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      border: 1px solid var(--border2);
+      background: var(--surface);
+      color: var(--text);
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      transition: background 0.12s, opacity 0.12s, transform 0.1s;
+    }
+
+    button:hover { background: var(--surface2); }
+    button:active { transform: scale(0.97); }
+    button:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
+
+    button.btn-primary {
+      background: var(--green); color: #fff; border-color: var(--green);
+    }
+    button.btn-primary:hover { background: var(--green-text); }
+
+    button.btn-danger {
+      background: var(--red-bg); color: var(--red-text); border-color: #f7c1c1;
+    }
+
+    button.btn-wide { grid-column: 1 / -1; }
+
+    /* ── Form ── */
+    .form-group { margin-bottom: 12px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    label {
+      display: block;
+      font-size: 13px; font-weight: 500; color: var(--text2);
+      margin-bottom: 5px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      padding: 9px 12px;
+      border: 1px solid var(--border2);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input:focus, select:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgba(15,110,86,0.1); }
+
+    /* ── Queue list ── */
+    .queue-scroll {
+      max-height: 360px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .queue-scroll::-webkit-scrollbar { width: 4px; }
+    .queue-scroll::-webkit-scrollbar-track { background: transparent; }
+    .queue-scroll::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 99px; }
+
+    .q-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 11px 14px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      transition: background 0.1s;
+    }
+
+    .q-item:hover { background: var(--surface2); }
+
+    .q-item.is-serving {
+      border-color: var(--green);
+      background: var(--green-bg);
+    }
+
+    .q-num {
+      font-family: 'DM Mono', monospace;
+      font-size: 20px; font-weight: 500; color: var(--text);
+      min-width: 46px;
+    }
+
+    .q-info { flex: 1; min-width: 0; }
+    .q-name { font-size: 14px; font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .q-meta { font-size: 12px; color: var(--text3); margin-top: 2px; }
+
+    /* ── History ── */
+    .history-scroll {
+      max-height: 200px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .history-scroll::-webkit-scrollbar { width: 4px; }
+    .history-scroll::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 99px; }
+
+    .h-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 12px;
+      background: var(--surface2);
+      border-radius: var(--radius-sm);
+      font-size: 13px; gap: 8px;
+    }
+
+    .h-num { font-family: 'DM Mono', monospace; font-weight: 500; color: var(--text); }
+    .h-name { color: var(--text2); flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .h-time { color: var(--text3); white-space: nowrap; }
+    .h-dur { color: var(--green); font-weight: 500; font-family: 'DM Mono', monospace; font-size: 12px; }
+
+    /* ── Empty state ── */
+    .empty {
+      text-align: center; padding: 2rem 1rem;
+      color: var(--text3); font-size: 14px;
+    }
+    .empty svg { display: block; margin: 0 auto 10px; opacity: 0.3; }
+
+    /* ── Toast ── */
+    .toast {
+      position: fixed; bottom: 24px; right: 24px;
+      background: var(--text); color: #fff;
+      padding: 11px 18px; border-radius: var(--radius);
+      font-size: 14px; font-weight: 500;
+      opacity: 0; transform: translateY(8px);
+      transition: opacity 0.25s, transform 0.25s;
+      pointer-events: none; z-index: 9999;
+      max-width: 320px;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    /* ── Ticket modal ── */
+    .modal-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.45);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 500;
+      opacity: 0; pointer-events: none; transition: opacity 0.2s;
+    }
+    .modal-overlay.show { opacity: 1; pointer-events: all; }
+
+    .modal {
+      background: var(--surface);
+      border-radius: 16px;
+      padding: 2.5rem;
+      width: 320px; text-align: center;
+      border: 1px solid var(--border);
+      transform: scale(0.94); transition: transform 0.2s;
+    }
+    .modal-overlay.show .modal { transform: scale(1); }
+    .modal-ticket-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text3); }
+    .modal-ticket-num { font-family: 'DM Mono', monospace; font-size: 80px; font-weight: 600; color: var(--green); line-height: 1; letter-spacing: -4px; margin: 8px 0; }
+    .modal-name { font-size: 17px; font-weight: 500; color: var(--text); margin-bottom: 4px; }
+    .modal-svc { font-size: 14px; color: var(--text2); margin-bottom: 20px; }
+    .modal-divider { border: none; border-top: 1px dashed var(--border2); margin: 16px 0; }
+    .modal-time { font-size: 12px; color: var(--text3); margin-bottom: 20px; }
+    .modal .btn-primary { width: 100%; justify-content: center; padding: 12px; font-size: 15px; border-radius: var(--radius-sm); }
+
+    /* ── Footer ── */
+    footer {
+      text-align: center;
+      font-size: 12px; color: var(--text3);
+      padding: 1rem;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 900px) {
+      .stats-row { grid-template-columns: repeat(2, 1fr); }
+      .content-grid { grid-template-columns: 1fr; }
+      .main { padding: 1rem; }
+      .topbar { padding: 0 1rem; }
+    }
+
+    @media (max-width: 500px) {
+      .form-row { grid-template-columns: 1fr; }
+      .serving-num { font-size: 56px; }
+      .modal-ticket-num { font-size: 60px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-shell">
+
+  <!-- Topbar -->
+  <header class="topbar">
+    <div class="topbar-brand">
+      <div class="icon-box">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/>
+          <line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>
+        </svg>
+      </div>
+      Klinik Raflesia kelompok7
+    </div>
+    <div class="topbar-right">
+      <span class="badge badge-green" id="status-badge">● Loket Buka</span>
+      <span class="badge badge-gray" id="date-badge"></span>
+    </div>
+  </header>
+
+  <!-- Main -->
+  <main class="main">
+
+    <!-- Stats -->
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-label">Menunggu</div>
+        <div class="stat-value" id="s-waiting">0</div>
+        <div class="stat-sub">dalam antrian</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Dilayani</div>
+        <div class="stat-value green" id="s-serving">—</div>
+        <div class="stat-sub">nomor aktif</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Selesai</div>
+        <div class="stat-value" id="s-done">0</div>
+        <div class="stat-sub">hari ini</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Rata-rata Layanan</div>
+        <div class="stat-value" id="s-avg">—</div>
+        <div class="stat-sub">per pelanggan</div>
+      </div>
+    </div>
+
+    <!-- Content -->
+    <div class="content-grid">
+
+      <!-- Left: serving + form -->
+      <div style="display:flex;flex-direction:column;gap:1rem;">
+
+        <!-- Now Serving -->
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">Sedang Dilayani</div>
+            <span class="badge badge-gray" id="recall-badge" style="display:none; cursor:pointer;" onclick="recallCurrent()" title="Panggil ulang">🔔 Panggil Ulang</span>
+          </div>
+
+          <div class="serving-display">
+            <div class="serving-label">Nomor Antrian</div>
+            <div class="serving-num" id="cur-num">—</div>
+            <div class="serving-name" id="cur-name">Tidak ada</div>
+            <div class="serving-svc" id="cur-svc"></div>
+            <div class="timer" id="timer" style="display:none">00:00</div>
+          </div>
+
+          <div class="btn-grid">
+            <button class="btn-primary btn-wide" id="btn-next" onclick="callNext()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
+              Panggil Berikutnya
+            </button>
+            <button id="btn-done" onclick="markDone()" disabled>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              Selesai
+            </button>
+            <button id="btn-skip" onclick="skipCurrent()" disabled>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="13 17 18 12 13 7"/><polyline points="6 17 11 12 6 7"/></svg>
+              Lewati
+            </button>
+          </div>
+        </div>
+
+        <!-- Register -->
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">Daftarkan Pelanggan</div>
+          </div>
+          <div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="inp-name">Nama Lengkap *</label>
+                <input id="inp-name" type="text" placeholder="Nama pelanggan" />
+              </div>
+              <div class="form-group">
+                <label for="inp-phone">No. Telepon</label>
+                <input id="inp-phone" type="tel" placeholder="08xxxxxxxxxx" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="inp-service">Jenis Layanan</label>
+              <select id="inp-service">
+                <option value="Informasi Umum">Informasi Umum</option>
+                <option value="Pembayaran">Pembayaran</option>
+                <option value="Pengaduan">Pengaduan</option>
+                <option value="Pendaftaran">Pendaftaran</option>
+                <option value="Konsultasi">Konsultasi</option>
+                <option value="Administrasi">Administrasi</option>
+                <option value="Lainnya">Lainnya</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="inp-note">Catatan (opsional)</label>
+              <input id="inp-note" type="text" placeholder="Tambahan informasi..." />
+            </div>
+            <button class="btn-primary" style="width:100%; padding:12px; font-size:15px;" onclick="registerQueue()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              Ambil Nomor Antrian
+            </button>
+          </div>
+        </div>
+
+        <!-- Tools -->
+        <div class="panel" style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button onclick="exportCSV()" style="flex:1; font-size:13px; padding:9px 12px;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Ekspor CSV
+          </button>
+          <button onclick="printTickets()" style="flex:1; font-size:13px; padding:9px 12px;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            Cetak
+          </button>
+          <button class="btn-danger" onclick="confirmReset()" style="flex:1; font-size:13px; padding:9px 12px;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.09"/></svg>
+            Reset
+          </button>
+        </div>
+
+      </div>
+
+      <!-- Right: queue list + history -->
+      <div style="display:flex;flex-direction:column;gap:1rem;">
+
+        <!-- Queue list -->
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">Daftar Antrian</div>
+            <span class="badge badge-blue" id="queue-count-badge" style="display:none"></span>
+          </div>
+          <div class="queue-scroll" id="queue-list">
+            <div class="empty">
+              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              Antrian masih kosong
+            </div>
+          </div>
+        </div>
+
+        <!-- History -->
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">Riwayat Selesai</div>
+            <span class="badge badge-gray" id="history-count-badge" style="display:none"></span>
+          </div>
+          <div class="history-scroll" id="history-list">
+            <div class="empty" style="padding:1rem;">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              Belum ada riwayat
+            </div>
+          </div>
+        </div>
+
+        <!-- Skipped list -->
+        <div class="panel" id="skipped-panel" style="display:none;">
+          <div class="panel-header">
+            <div class="panel-title">Dilewati</div>
+            <span class="badge badge-amber" id="skipped-count-badge"></span>
+          </div>
+          <div class="queue-scroll" id="skipped-list" style="max-height:180px;"></div>
+        </div>
+
+      </div>
+    </div>
+
+  </main>
+
+  <footer>
+    Sistem Antrian &copy; 2025 &nbsp;·&nbsp; Data tersimpan di browser lokal
+  </footer>
+</div>
+
+<!-- Ticket Modal -->
+<div class="modal-overlay" id="ticket-modal">
+  <div class="modal">
+    <div class="modal-ticket-label">Tiket Antrian Anda</div>
+    <div class="modal-ticket-num" id="modal-num">001</div>
+    <div class="modal-name" id="modal-name">Nama</div>
+    <div class="modal-svc" id="modal-svc">Layanan</div>
+    <hr class="modal-divider" />
+    <div class="modal-time" id="modal-time"></div>
+    <button class="btn-primary" onclick="closeTicket()">OK, Saya Mengerti</button>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+  // ── Database (localStorage) ──
+  const DB_KEY = 'antrian_v2';
+
+  function loadDB() {
+    try {
+      const raw = localStorage.getItem(DB_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch(e) {}
+    return createDB();
+  }
+
+  function createDB() {
+    return {
+      counter: 0,
+      queue: [],      // all entries
+      history: [],    // done entries
+      servingId: null,
+      serveStartMs: null,
+      totalServeMs: 0,
+      doneCount: 0
+    };
+  }
+
+  function save() {
+    try { localStorage.setItem(DB_KEY, JSON.stringify(db)); } catch(e) {}
+  }
+
+  let db = loadDB();
+  let timerIv = null;
+
+  // ── Helpers ──
+  function fmt(n) { return String(n).padStart(3, '0'); }
+
+  function toast(msg, color) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.style.background = color || 'var(--text)';
+    el.classList.add('show');
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+
+  function now() {
+    return new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  }
+
+  // ── Core actions ──
+  function registerQueue() {
+    const name    = document.getElementById('inp-name').value.trim();
+    const phone   = document.getElementById('inp-phone').value.trim();
+    const service = document.getElementById('inp-service').value;
+    const note    = document.getElementById('inp-note').value.trim();
+
+    if (!name) { toast('⚠ Nama wajib diisi', '#a32d2d'); return; }
+
+    db.counter++;
+    const entry = {
+      id: Date.now(),
+      num: db.counter,
+      name, phone: phone || '—', service, note,
+      status: 'waiting',
+      regTime: now(),
+      regTs: Date.now()
+    };
+    db.queue.push(entry);
+    save();
+
+    // Clear form
+    document.getElementById('inp-name').value = '';
+    document.getElementById('inp-phone').value = '';
+    document.getElementById('inp-note').value = '';
+
+    // Show ticket
+    showTicket(entry);
+    toast(`✓ Nomor ${fmt(entry.num)} berhasil diambil`, '#0f6e56');
+    render();
+  }
+
+  function callNext() {
+    if (db.servingId) {
+      toast('Selesaikan pelanggan aktif terlebih dahulu', '#ba7517');
+      return;
+    }
+    const next = db.queue.find(q => q.status === 'waiting');
+    if (!next) { toast('Tidak ada antrian yang menunggu', '#ba7517'); return; }
+
+    next.status = 'serving';
+    db.servingId = next.id;
+    db.serveStartMs = Date.now();
+    save();
+    startTimer();
+    toast(`📣 Nomor ${fmt(next.num)} — ${next.name}`, '#0f6e56');
+    render();
+  }
+
+  function markDone() {
+    if (!db.servingId) return;
+    const entry = db.queue.find(q => q.id === db.servingId);
+    if (!entry) return;
+
+    const elapsed = Date.now() - db.serveStartMs;
+    db.totalServeMs += elapsed;
+    db.doneCount++;
+    entry.status = 'done';
+    entry.serveTime = Math.round(elapsed / 1000);
+    entry.doneTime = now();
+
+    db.history.unshift({
+      num: entry.num,
+      name: entry.name,
+      service: entry.service,
+      time: entry.doneTime,
+      duration: entry.serveTime
+    });
+
+    db.servingId = null;
+    db.serveStartMs = null;
+    stopTimer();
+    save();
+    toast(`✓ Nomor ${fmt(entry.num)} selesai dilayani`, '#0f6e56');
+    render();
+  }
+
+  function skipCurrent() {
+    if (!db.servingId) return;
+    const entry = db.queue.find(q => q.id === db.servingId);
+    if (!entry) return;
+    entry.status = 'skip';
+    db.servingId = null;
+    db.serveStartMs = null;
+    stopTimer();
+    save();
+    toast(`Nomor ${fmt(entry.num)} dilewati`, '#ba7517');
+    render();
+  }
+
+  function recallCurrent() {
+    if (!db.servingId) return;
+    const entry = db.queue.find(q => q.id === db.servingId);
+    if (!entry) return;
+    toast(`📣 Memanggil ulang nomor ${fmt(entry.num)} — ${entry.name}`, '#0f6e56');
+  }
+
+  function confirmReset() {
+    if (confirm('Reset semua data antrian hari ini?\nTindakan ini tidak dapat dibatalkan.')) {
+      db = createDB();
+      save();
+      stopTimer();
+      toast('Antrian direset', '#1a1916');
+      render();
+    }
+  }
+
+  // ── Timer ──
+  function startTimer() {
+    stopTimer();
+    timerIv = setInterval(() => {
+      if (!db.serveStartMs) return;
+      const s = Math.floor((Date.now() - db.serveStartMs) / 1000);
+      const m = Math.floor(s / 60), sec = s % 60;
+      const el = document.getElementById('timer');
+      el.style.display = 'inline-block';
+      el.textContent = `${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
+    }, 1000);
+  }
+
+  function stopTimer() {
+    if (timerIv) { clearInterval(timerIv); timerIv = null; }
+    const el = document.getElementById('timer');
+    if (el) el.style.display = 'none';
+  }
+
+  // ── Ticket modal ──
+  function showTicket(entry) {
+    document.getElementById('modal-num').textContent = fmt(entry.num);
+    document.getElementById('modal-name').textContent = entry.name;
+    document.getElementById('modal-svc').textContent = entry.service + (entry.note ? ` · ${entry.note}` : '');
+    document.getElementById('modal-time').textContent = `Terdaftar pukul ${entry.regTime}`;
+    document.getElementById('ticket-modal').classList.add('show');
+  }
+
+  function closeTicket() {
+    document.getElementById('ticket-modal').classList.remove('show');
+  }
+
+  // ── Export ──
+  function exportCSV() {
+    const rows = [['No. Antrian','Nama','Telepon','Layanan','Catatan','Status','Waktu Daftar','Waktu Selesai','Durasi (detik)']];
+    db.queue.forEach(q => {
+      rows.push([fmt(q.num), q.name, q.phone, q.service, q.note||'', q.status, q.regTime, q.doneTime||'', q.serveTime||'']);
+    });
+    const csv = '\uFEFF' + rows.map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(',')).join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url;
+    a.download = `antrian_${new Date().toISOString().slice(0,10)}.csv`;
+    a.click(); URL.revokeObjectURL(url);
+    toast('Data diekspor ke CSV', '#0f6e56');
+  }
+
+  function printTickets() { window.print(); }
+
+  // ── Render ──
+  function render() {
+    const waiting = db.queue.filter(q => q.status === 'waiting');
+    const skipped = db.queue.filter(q => q.status === 'skip');
+    const serving = db.queue.find(q => q.id === db.servingId);
+
+    // Stats
+    document.getElementById('s-waiting').textContent = waiting.length;
+    document.getElementById('s-done').textContent = db.doneCount;
+    document.getElementById('s-serving').textContent = serving ? fmt(serving.num) : '—';
+
+    if (db.doneCount > 0) {
+      const avgS = Math.round(db.totalServeMs / db.doneCount / 1000);
+      const m = Math.floor(avgS / 60), s = avgS % 60;
+      document.getElementById('s-avg').textContent = m > 0 ? `${m}m ${s}s` : `${s}d`;
+    } else {
+      document.getElementById('s-avg').textContent = '—';
+    }
+
+    // Now serving
+    if (serving) {
+      document.getElementById('cur-num').textContent  = fmt(serving.num);
+      document.getElementById('cur-name').textContent = serving.name;
+      document.getElementById('cur-svc').textContent  = serving.service + (serving.note ? ` · ${serving.note}` : '');
+      document.getElementById('recall-badge').style.display = 'inline-block';
+      if (db.serveStartMs) startTimer();
+    } else {
+      document.getElementById('cur-num').textContent  = '—';
+      document.getElementById('cur-name').textContent = 'Tidak ada';
+      document.getElementById('cur-svc').textContent  = '';
+      document.getElementById('recall-badge').style.display = 'none';
+    }
+
+    // Buttons
+    document.getElementById('btn-done').disabled = !db.servingId;
+    document.getElementById('btn-skip').disabled = !db.servingId;
+
+    // Queue list
+    const qList = document.getElementById('queue-list');
+    const active = db.queue.filter(q => q.status === 'waiting' || q.status === 'serving');
+
+    const cntBadge = document.getElementById('queue-count-badge');
+    if (active.length > 0) {
+      cntBadge.style.display = 'inline-block';
+      cntBadge.textContent = `${active.length} orang`;
+    } else {
+      cntBadge.style.display = 'none';
+    }
+
+    if (active.length === 0) {
+      qList.innerHTML = `<div class="empty">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        Antrian kosong</div>`;
+    } else {
+      qList.innerHTML = active.map(q => {
+        const isServing = q.status === 'serving';
+        const statusHtml = isServing
+          ? `<span class="badge badge-green">Dilayani</span>`
+          : `<span class="badge badge-blue">Menunggu</span>`;
+        return `<div class="q-item ${isServing ? 'is-serving' : ''}">
+          <div class="q-num">${fmt(q.num)}</div>
+          <div class="q-info">
+            <div class="q-name">${q.name}</div>
+            <div class="q-meta">${q.service}${q.phone !== '—' ? ` · ${q.phone}` : ''} · ${q.regTime}</div>
+          </div>
+          ${statusHtml}
+        </div>`;
+      }).join('');
+    }
+
+    // History
+    const hList = document.getElementById('history-list');
+    const hBadge = document.getElementById('history-count-badge');
+    if (db.history.length > 0) {
+      hBadge.style.display = 'inline-block';
+      hBadge.textContent = `${db.history.length} selesai`;
+      hList.innerHTML = db.history.slice(0, 20).map(h => {
+        const m = Math.floor(h.duration / 60), s = h.duration % 60;
+        const durStr = m > 0 ? `${m}m ${s}s` : `${s}s`;
+        return `<div class="h-item">
+          <span class="h-num">${fmt(h.num)}</span>
+          <span class="h-name">${h.name} · ${h.service}</span>
+          <span class="h-dur">${durStr}</span>
+          <span class="h-time">${h.time}</span>
+        </div>`;
+      }).join('');
+    } else {
+      hBadge.style.display = 'none';
+      hList.innerHTML = `<div class="empty" style="padding:1rem;">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        Belum ada riwayat</div>`;
+    }
+
+    // Skipped
+    const spanel = document.getElementById('skipped-panel');
+    if (skipped.length > 0) {
+      spanel.style.display = 'block';
+      document.getElementById('skipped-count-badge').textContent = `${skipped.length} dilewati`;
+      document.getElementById('skipped-list').innerHTML = skipped.map(q => `
+        <div class="q-item">
+          <div class="q-num">${fmt(q.num)}</div>
+          <div class="q-info">
+            <div class="q-name">${q.name}</div>
+            <div class="q-meta">${q.service} · ${q.regTime}</div>
+          </div>
+          <span class="badge badge-amber">Dilewati</span>
+        </div>`).join('');
+    } else {
+      spanel.style.display = 'none';
+    }
+
+    // Date badge
+    const now2 = new Date();
+    document.getElementById('date-badge').textContent =
+      now2.toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  }
+
+  // ── Init ──
+  render();
+  if (db.servingId && db.serveStartMs) startTimer();
+
+  // Close modal on overlay click
+  document.getElementById('ticket-modal').addEventListener('click', function(e) {
+    if (e.target === this) closeTicket();
+  });
+
+  // Keyboard shortcut: Enter to register
+  document.getElementById('inp-note').addEventListener('keydown', e => {
+    if (e.key === 'Enter') registerQueue();
+  });
+</script>
+
+</body>
+</html>
